@@ -5,7 +5,7 @@
 NVIDIA RTX 5070 Ti（VRAM 16GB・Blackwell `sm_120`）＋ **システムメモリ 64GB**（Windows 11）などのローカル GPU 環境で、MiniMax H3 の PRISM マージモデル **[OliviaRossi/Minimax-H3-SingularityV3-x-10ErosMax-Ref2VA](https://huggingface.co/OliviaRossi/Minimax-H3-SingularityV3-x-10ErosMax-Ref2VA)** をネイティブ CUDA 推論エンジン **[Tela](https://github.com/sfumato-ai/tela)** で動かすための再現手順・スクリプト集です。
 
 > **重要（ライセンス・配布物について）**
-> このリポジトリには手順書・スクリプト・汎用 SFW プロンプト雛形のみを含みます。モデルの重み本体や生成動画・生成画像は一切含まれていません。利用前に必ず末尾の「ライセンスに関する注意」を確認してください。
+> このリポジトリには手順書とスクリプトのみを含みます。モデルの重み本体、プロンプトファイル、生成動画・生成画像は一切含まれていません。利用前に必ず末尾の「ライセンスに関する注意」を確認してください。
 
 ---
 
@@ -131,7 +131,7 @@ ComfyUI 併用用の FP16 Video VAE や Turbo なし INT8 もまとめて落と�
   -WorkDir "D:\AI_Models\outputs\minimax_h3_demo" `
   -Quant w4a8 `
   -RefImages @("C:\path\to\light_solo.png", "C:\path\to\dark_solo.png") `
-  -PromptFile ".\prompts\multishot_4cut_template.txt" `
+  -PromptFile ".\prompt.txt" `
   -Frames 243 `
   -Seed 42 `
   -OutFile "D:\AI_Models\outputs\minimax_h3_demo\out_10s.mp4"
@@ -159,7 +159,7 @@ ComfyUI 併用用の FP16 Video VAE や Turbo なし INT8 もまとめて落と�
 # 10.1 秒（243 フレーム）2 枚参照生成（実測: 新規 76.43 秒 / 再生成 72.98 秒）
 python scripts/call_serve.py `
   --url http://127.0.0.1:8765 `
-  --prompt-file .\prompts\multishot_4cut_template.txt `
+  --prompt-file .\prompt.txt `
   --ref C:\path\to\light_solo.png `
   --ref C:\path\to\dark_solo.png `
   --frames 243 `
@@ -174,11 +174,10 @@ python scripts/call_serve.py --url http://127.0.0.1:8765 --free-only
 
 ---
 
-## 躍動感を出す 4 カット・2 枚参照プロンプトのコツ
+## 躍動感を出す 4 カット・2 枚参照のコツ
 
 - 2 キャラクターを 1 枚のツーショット画像に収めて `<Picture 1>` で渡すと、至近距離で向かい合った構図に固定されやすくなります。
-- `<Picture 1>` と `<Picture 2>` に **1 キャラずつのソロ画像** を分離して渡し、10.1 秒（243 フレーム）で `00:02.500` / `00:05.000` / `00:07.600` のハードカットを明記すると、遠景〜接写〜空中戦のスケールを出しやすくなります。
-- 具体的な雛形は [prompts/multishot_4cut_template.txt](prompts/multishot_4cut_template.txt) を参照してください。
+- `<Picture 1>` と `<Picture 2>` に **1 キャラずつのソロ画像** を分離して渡し、10.1 秒（243 フレーム）で `00:02.500` / `00:05.000` / `00:07.600` のハードカットを `prompt.txt` に記述すると、遠景〜接写〜空中戦のスケールを出しやすくなります。
 
 ---
 
@@ -197,7 +196,7 @@ python scripts/call_serve.py --url http://127.0.0.1:8765 --free-only
 - **MiniMax-H3 モデルおよび派生マージ（[公式 LICENSE](https://huggingface.co/MiniMaxAI/MiniMax-H3/blob/main/LICENSE)）**:
   - **MiniMax-H3 Community License** は適用地域（Applicable Territory）から **EU・UK・韓国・米国** を除外しています。
   - 第 V 条第 4 項では、MiniMax H3 Works および**その生成物（Output：動画・画像等）を適用地域外――すなわち EU・UK・韓国・米国――で利用・複製・改変・配布・表示することを禁じています**。SNS 等で生成物を公開する場合は、必ず最新の公式 LICENSE を確認してください。
-  - マージ元モデル（10Eros-Max）は成人向け表現も生成可能ですが、本ガイドのテンプレートはすべて SFW 用途のみを想定しています。
+  - マージ元モデル（10Eros-Max）は成人向け表現も生成可能ですが、本ガイドは SFW 用途を想定しています。
 - **Tela（[sfumato-ai/tela](https://github.com/sfumato-ai/tela)）**:
   - **BUSL-1.1**。非商用の個人利用、非商用研究・教育目的の学術・非営利利用に加え、関連会社を含む連結基準の Total Finances（売上・累計調達額・年間運営予算の最大値）が 100 万ドル未満の個人事業者・法人は一定の例外を除き production use も無償です。第三者向けホスティング（相手側の 100 万ドル基準等）や競合する汎用推論 API などの例外があるため、商用展開時は最新の LICENSE を確認してください。
 

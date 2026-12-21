@@ -5,7 +5,7 @@ English | [日本語](README.ja.md)
 A practical reproduction guide and script kit for running the MiniMax H3 PRISM merge model **[OliviaRossi/Minimax-H3-SingularityV3-x-10ErosMax-Ref2VA](https://huggingface.co/OliviaRossi/Minimax-H3-SingularityV3-x-10ErosMax-Ref2VA)** using the native CUDA inference engine **[Tela](https://github.com/sfumato-ai/tela)** on a local **NVIDIA RTX 5070 Ti (16GB VRAM, Blackwell `sm_120`) + 64GB System RAM** (Windows 11) setup.
 
 > **Important (License & Contents)**
-> This repository contains only documentation, scripts, and a generic SFW prompt template. It does **not** include model weights, generated videos, or generated frames. Please review the License Notes section at the bottom before using the model or publishing outputs.
+> This repository contains only documentation and scripts. It does **not** include model weights, prompt templates, generated videos, or generated frames. Please review the License Notes section at the bottom before using the model or publishing outputs.
 
 ---
 
@@ -133,7 +133,7 @@ Use `tela render` when you want host RAM kept around `18–29 GiB`:
   -WorkDir "D:\AI_Models\outputs\minimax_h3_demo" `
   -Quant w4a8 `
   -RefImages @("C:\path\to\light_solo.png", "C:\path\to\dark_solo.png") `
-  -PromptFile ".\prompts\multishot_4cut_template.txt" `
+  -PromptFile ".\prompt.txt" `
   -Frames 243 `
   -Seed 42 `
   -OutFile "D:\AI_Models\outputs\minimax_h3_demo\out_10s.mp4"
@@ -163,7 +163,7 @@ Keep both the DiT and NVFP4 text encoder resident to eliminate per-run reload ov
 # 10.1 s (243 frames) dual-ref generation (measured: 76.43 s miss / 72.98 s hit)
 python scripts/call_serve.py `
   --url http://127.0.0.1:8765 `
-  --prompt-file .\prompts\multishot_4cut_template.txt `
+  --prompt-file .\prompt.txt `
   --ref C:\path\to\light_solo.png `
   --ref C:\path\to\dark_solo.png `
   --frames 243 `
@@ -178,10 +178,10 @@ python scripts/call_serve.py --url http://127.0.0.1:8765 --free-only
 
 ---
 
-## Multi-Shot Ref2VA Prompting Tip
+## Multi-Shot Ref2VA Tip
 
 - Passing two characters in a single two-shot reference image (`<Picture 1>`) tends to lock the camera into close-range face-offs.
-- Separating them into **two solo portraits** (`<Picture 1>` and `<Picture 2>`), extending duration to **10.1 s (243 frames)**, and specifying explicit hard-cut timestamps (`00:02.500`, `00:05.000`, `00:07.600`) produces much wider cinematic scale. See [prompts/multishot_4cut_template.txt](prompts/multishot_4cut_template.txt).
+- Separating them into **two solo portraits** (`<Picture 1>` and `<Picture 2>`), extending duration to **10.1 s (243 frames)**, and specifying explicit hard-cut timestamps (`00:02.500`, `00:05.000`, `00:07.600`) in your `prompt.txt` produces much wider cinematic scale.
 
 ---
 
@@ -200,7 +200,7 @@ python scripts/call_serve.py --url http://127.0.0.1:8765 --free-only
 - **MiniMax-H3 & derivative merges ([Official LICENSE](https://huggingface.co/MiniMaxAI/MiniMax-H3/blob/main/LICENSE))**:
   - The **MiniMax-H3 Community License** excludes the **EU, UK, South Korea, and United States** from its Applicable Territory.
   - Section V.4 prohibits using, copying, modifying, distributing, or displaying MiniMax H3 Works **and their Outputs (videos/images)** outside the Applicable Territory (i.e., in the EU, UK, South Korea, or US). Verify compliance with the latest LICENSE before publishing generated media on global platforms.
-  - While one merge source (`10Eros-Max`) is capable of NSFW output, all templates in this repository are strictly SFW.
+  - While one merge source (`10Eros-Max`) is capable of NSFW output, this guide is intended for SFW use.
 - **Tela ([sfumato-ai/tela](https://github.com/sfumato-ai/tela))**:
   - **BUSL-1.1**. Free for personal non-commercial use, academic/non-profit non-commercial research/education, and production use by individuals/entities whose consolidated Total Finances (including affiliates; max of revenue, cumulative funding, or annual operating budget) are under $1M, subject to exceptions such as third-party hosted/white-label services (including counterparty $1M thresholds) or competing general-purpose inference APIs. Always check the latest upstream LICENSE.
 
