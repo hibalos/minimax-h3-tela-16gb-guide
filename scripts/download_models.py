@@ -20,6 +20,8 @@ import hashlib
 import os
 import shutil
 import sys
+import tempfile
+from contextlib import nullcontext
 from pathlib import Path
 
 REQUIRED_FILES = [
@@ -39,7 +41,7 @@ REQUIRED_FILES = [
         "repo_id": "Comfy-Org/MiniMax-H3",
         "filename": "vae/minimax_h3_video_vae_int8_convrot.safetensors",
         "dest_rel": "vae/minimax_h3_video_vae_int8_convrot.safetensors",
-        "sha256": "52a2c8c73583c86e41cdcce3a6ad0ea562987bc0bf3d60a0cef5f5c8e60c0e",
+        "sha256": "52a2c8c73583c86e4f41cdcce3a6ad0ea562987bc0bf3d60a0cef5f5c8e60c0e",
     },
     {
         "repo_id": "Comfy-Org/MiniMax-H3",
@@ -99,28 +101,36 @@ def main() -> int:
     args = parser.parse_args()
 
     models_dir = Path(args.models_dir).resolve()
-    models_dir.mkdir(parents=True, exist_ok=True)
-    tmp_cache = models_dir / ".tmp_hf_cache"
-
     targets = list(REQUIRED_FILES)
     if args.include_optional:
         targets.extend(OPTIONAL_FILES)
 
+    hf_hub_download = None
     if not args.verify_only:
-        os.environ["HF_HOME"] = str(tmp_cache)
-        os.environ["HF_HUB_CACHE"] = str(tmp_cache / "hub")
-        os.environ["HF_XET_CACHE"] = str(tmp_cache / "xet")
+        models_dir.mkdir(parents=True, exist_ok=True)
         try:
-            from huggingface_hub import hf_hub_download
+            from huggingface_hub import hf_hub_download as _hf_hub_download
         except ImportError:
             print("ERROR: huggingface_hub is not installed. Run: pip install -U huggingface_hub hf_xet", file=sys.stderr)
             return 1
+        hf_hub_download = _hf_hub_download
+
+    cache_ctx = (
+        nullcontext(None)
+        if args.verify_only
+        else tempfile.TemporaryDirectory(dir=models_dir, prefix=".tmp_hf_cache_")
+    )
 
     all_ok = True
-    try:
+    with cache_ctx as tmp_cache_str:
+        tmp_cache = Path(tmp_cache_str) if tmp_cache_str else None
+        if tmp_cache is not None:
+            os.environ["HF_HOME"] = str(tmp_cache)
+            os.environ["HF_HUB_CACHE"] = str(tmp_cache / "hub")
+            os.environ["HF_XET_CACHE"] = str(tmp_cache / "xet")
+
         for item in targets:
             dest = models_dir / item["dest_rel"]
-            dest.parent.mkdir(parents=True, exist_ok=True)
             if dest.exists():
                 print(f"[CHECK] {item['dest_rel']} (already exists)")
             elif args.verify_only:
@@ -128,6 +138,7 @@ def main() -> int:
                 all_ok = False
                 continue
             else:
+                dest.parent.mkdir(parents=True, exist_ok=True)
                 print(f"[DOWNLOAD] {item['repo_id']} :: {item['filename']}")
                 downloaded = Path(
                     hf_hub_download(
@@ -145,9 +156,6 @@ def main() -> int:
             else:
                 print(f"  -> SHA-256 MISMATCH! expected={item['sha256']} actual={actual}", file=sys.stderr)
                 all_ok = False
-    finally:
-        if tmp_cache.exists():
-            shutil.rmtree(tmp_cache, ignore_errors=True)
 
     return 0 if all_ok else 1
 

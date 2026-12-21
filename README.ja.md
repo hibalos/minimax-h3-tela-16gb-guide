@@ -35,12 +35,12 @@ Windows 11 Pro / Ryzen 9 8945HS / **システムメモリ 64GB（実効 61.8 GiB
 
 ## 前提要件
 
-- **GPU**: NVIDIA RTX 5070 Ti（VRAM 16GB）など CUDA 12.8+ 対応 GPU（Blackwell `sm_120` 推奨）
+- **GPU**: **NVIDIA Blackwell（`sm_120`、RTX 5070 Ti 16GB 等）** — 付属スクリプトは 16GB VRAM 向けに `--quant text=nvfp4` を固定使用しているため Blackwell 世代が前提です（前世代 GPU では非 NVFP4 テキストエンコーダ設定へ変更が必要）。
 - **システムメモリ（RAM）**: **64GB 推奨（検証環境は 64GB 搭載 / 実効 61.8 GiB）**
   - 常駐 `tela serve`（W4A8）は OS 全体で **48〜51 GiB**（INT8 は最大 **58.6 GiB**）、ComfyUI INT8 は **58.5〜59.4 GiB** を消費するため、快適運用には 64GB メモリが必要です。
   - 単発 `tela render`（W4A8）は **18.0〜29.4 GiB** に収まりますが、32GB メモリ環境でのスワップなし動作は未確認です。
 - **ドライバ**: NVIDIA Driver（CUDA 12.8 以上、検証時は Driver `617.14` / CUDA `13.4`）
-- **ストレージ空き容量**: 約 60〜70 GB 以上（モデル 4 点 約 40 GB ＋ W4A8 変換後 11 GB ＋ キャッシュ領域）。システムドライブ（`C:`）を圧迫しないよう、`D:` などの高速 SSD を推奨
+- **ストレージ空き容量**: **80 GB 以上推奨（任意モデル込みは 110 GB 以上）** — 必須モデル 4 点（約 40.2 GB）＋ W4A8 変換後（約 11.8 GB）＋ NVFP4 キャッシュ（約 14.9 GB）に加え、Tela のキャッシュ構築時に追加 4 GiB 以上の空きが必要です。`C:` を圧迫しないよう `D:` などの高速 SSD を推奨します。
 - **Python 3.10+**: モデルダウンロード・SHA-256 検証用（`huggingface_hub` 使用）および `tela serve` 呼び出し用（標準ライブラリのみ）
 
 ---
@@ -63,7 +63,7 @@ Windows 11 Pro / Ryzen 9 8945HS / **システムメモリ 64GB（実効 61.8 GiB
 | 種別 | リポジトリ内パス | サイズ | 検証済み SHA-256 |
 | --- | --- | ---: | --- |
 | **必須・テキストエンコーダ（16GB 向け）** | `text_encoders/qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors` | 14.61 GiB | `35a88d51044231fe332301d7a62aa81e3f2cba62febeb446e2c1e3e0ef76f2c6` |
-| **必須・映像 VAE（Tela 用エンコーダ入り）** | `vae/minimax_h3_video_vae_int8_convrot.safetensors` | 2.62 GiB | `52a2c8c73583c86e41cdcce3a6ad0ea562987bc0bf3d60a0cef5f5c8e60c0e` |
+| **必須・映像 VAE（Tela 用エンコーダ入り）** | `vae/minimax_h3_video_vae_int8_convrot.safetensors` | 2.62 GiB | `52a2c8c73583c86e4f41cdcce3a6ad0ea562987bc0bf3d60a0cef5f5c8e60c0e` |
 | **必須・音声 VAE** | `vae/minimax_h3_audio_vae_fp32.safetensors` | 0.56 GiB | `8e505d95dd1561d47abd43d4238fd40d9bb1ae9e147ed0a4cba778d76ae4db48` |
 | 任意・映像 VAE FP16（ComfyUI 併用時） | `vae/minimax_h3_video_vae_fp16.safetensors` | 4.85 GiB | `7c1f131492e7eddacaac9069a61b81bdd39de5cc96561e677c5eab1cdce5e522` |
 
@@ -74,11 +74,17 @@ Windows 11 Pro / Ryzen 9 8945HS / **システムメモリ 64GB（実効 61.8 GiB
 
 ## 再現手順（Windows 11 + PowerShell）
 
-### Step 1: `tela` と `ffmpeg` / `ffprobe` をインストール
+### Step 1: リポジトリを clone し、`tela` と `ffmpeg` をインストール
 
 ```powershell
-# 1) Tela をインストール（Linux の場合は: curl -fsSL https://raw.githubusercontent.com/sfumato-ai/tela/main/install.sh | sh）
+# 0) 本リポジトリを取得
+git clone https://github.com/hibalos/minimax-h3-tela-16gb-guide.git
+cd minimax-h3-tela-16gb-guide
+
+# 1) Tela をインストール（実測版 v0.5.26 に固定する場合。最新版なら TELA_VERSION 指定を外す）
+$env:TELA_VERSION = "v0.5.26"
 irm https://raw.githubusercontent.com/sfumato-ai/tela/main/install.ps1 | iex
+# Linux: TELA_VERSION=v0.5.26 curl -fsSL https://raw.githubusercontent.com/sfumato-ai/tela/main/install.sh | sh
 
 # 2) FFmpeg / FFprobe をインストール（MP4 書き出しに必須）
 winget install --id Gyan.FFmpeg -e
@@ -193,7 +199,7 @@ python scripts/call_serve.py --url http://127.0.0.1:8765 --free-only
   - 第 V 条第 4 項では、MiniMax H3 Works および**その生成物（Output：動画・画像等）を適用地域外――すなわち EU・UK・韓国・米国――で利用・複製・改変・配布・表示することを禁じています**。SNS 等で生成物を公開する場合は、必ず最新の公式 LICENSE を確認してください。
   - マージ元モデル（10Eros-Max）は成人向け表現も生成可能ですが、本ガイドのテンプレートはすべて SFW 用途のみを想定しています。
 - **Tela（[sfumato-ai/tela](https://github.com/sfumato-ai/tela)）**:
-  - **BUSL-1.1**。非商用の個人利用、非商用研究・教育目的の学術・非営利利用に加え、Total Finances（売上・累計調達額・年間運営予算の最大値）が 100 万ドル未満の個人事業者・法人は一定の例外を除き production use も無償です。第三者向けホスティング等の例外があるため、商用展開時は最新の LICENSE を確認してください。
+  - **BUSL-1.1**。非商用の個人利用、非商用研究・教育目的の学術・非営利利用に加え、関連会社を含む連結基準の Total Finances（売上・累計調達額・年間運営予算の最大値）が 100 万ドル未満の個人事業者・法人は一定の例外を除き production use も無償です。第三者向けホスティング（相手側の 100 万ドル基準等）や競合する汎用推論 API などの例外があるため、商用展開時は最新の LICENSE を確認してください。
 
 ---
 

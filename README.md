@@ -35,12 +35,12 @@ Measured on Windows 11 Pro / Ryzen 9 8945HS / **64GB System RAM (61.8 GiB usable
 
 ## Prerequisites
 
-- **GPU**: NVIDIA RTX 5070 Ti (16GB VRAM) or another CUDA 12.8+ GPU (Blackwell `sm_120` recommended)
+- **GPU**: **NVIDIA Blackwell (`sm_120`, e.g., RTX 5070 Ti 16GB)** — the included scripts fix `--quant text=nvfp4` for 16GB VRAM, which requires Blackwell hardware (older CUDA 12.8+ GPUs need a non-NVFP4 text encoder configuration).
 - **System RAM**: **64GB recommended** (verified on 64GB installed / 61.8 GiB usable)
   - Persistent `tela serve` (W4A8) uses **48–51 GiB** whole-OS RAM (INT8 up to **58.6 GiB**), and ComfyUI INT8 uses **58.5–59.4 GiB**.
   - One-shot `tela render` (W4A8) stays within **18.0–29.4 GiB** (32GB RAM machines have not been tested).
 - **Driver**: NVIDIA Driver supporting CUDA 12.8+ (tested with Driver `617.14` / CUDA `13.4`)
-- **Free Disk Space**: ~60–70 GB (4 required models ~40 GB + quantized W4A8 ~11 GB + cache/spill). A fast secondary SSD (e.g. `D:`) is recommended to keep `C:` clear.
+- **Free Disk Space**: **80 GB+ recommended** (**110 GB+** with `--include-optional`) — covers 4 required models (~40.2 GB), quantized W4A8 (~11.8 GB), NVFP4 pre-scale cache (~14.9 GB), plus Tela's required 4 GiB+ cache headroom. A fast secondary SSD (e.g. `D:`) is recommended to keep `C:` clear.
 - **Python 3.10+**: For downloading/verifying models (`huggingface_hub`) and calling `tela serve` (stdlib only).
 
 ---
@@ -63,7 +63,7 @@ Measured on Windows 11 Pro / Ryzen 9 8945HS / **64GB System RAM (61.8 GiB usable
 | Role | Repo Path | Size | Verified SHA-256 |
 | --- | --- | ---: | --- |
 | **Required: Text Encoder (16GB)** | `text_encoders/qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors` | 14.61 GiB | `35a88d51044231fe332301d7a62aa81e3f2cba62febeb446e2c1e3e0ef76f2c6` |
-| **Required: Video VAE (Tela encoder incl.)** | `vae/minimax_h3_video_vae_int8_convrot.safetensors` | 2.62 GiB | `52a2c8c73583c86e41cdcce3a6ad0ea562987bc0bf3d60a0cef5f5c8e60c0e` |
+| **Required: Video VAE (Tela encoder incl.)** | `vae/minimax_h3_video_vae_int8_convrot.safetensors` | 2.62 GiB | `52a2c8c73583c86e4f41cdcce3a6ad0ea562987bc0bf3d60a0cef5f5c8e60c0e` |
 | **Required: Audio VAE** | `vae/minimax_h3_audio_vae_fp32.safetensors` | 0.56 GiB | `8e505d95dd1561d47abd43d4238fd40d9bb1ae9e147ed0a4cba778d76ae4db48` |
 | Optional: Video VAE FP16 (for ComfyUI) | `vae/minimax_h3_video_vae_fp16.safetensors` | 4.85 GiB | `7c1f131492e7eddacaac9069a61b81bdd39de5cc96561e677c5eab1cdce5e522` |
 
@@ -74,11 +74,17 @@ Measured on Windows 11 Pro / Ryzen 9 8945HS / **64GB System RAM (61.8 GiB usable
 
 ## Step-by-Step Setup (Windows 11 + PowerShell)
 
-### Step 1: Install `tela` and `ffmpeg` / `ffprobe`
+### Step 1: Clone This Repo and Install `tela` + `ffmpeg`
 
 ```powershell
-# 1) Install Tela (Linux: curl -fsSL https://raw.githubusercontent.com/sfumato-ai/tela/main/install.sh | sh)
+# 0) Clone this guide repo
+git clone https://github.com/hibalos/minimax-h3-tela-16gb-guide.git
+cd minimax-h3-tela-16gb-guide
+
+# 1) Install Tela (pin v0.5.26 to match the measured version; omit TELA_VERSION for latest)
+$env:TELA_VERSION = "v0.5.26"
 irm https://raw.githubusercontent.com/sfumato-ai/tela/main/install.ps1 | iex
+# Linux: TELA_VERSION=v0.5.26 curl -fsSL https://raw.githubusercontent.com/sfumato-ai/tela/main/install.sh | sh
 
 # 2) Install FFmpeg / FFprobe (required for MP4 muxing)
 winget install --id Gyan.FFmpeg -e
@@ -196,7 +202,7 @@ python scripts/call_serve.py --url http://127.0.0.1:8765 --free-only
   - Section V.4 prohibits using, copying, modifying, distributing, or displaying MiniMax H3 Works **and their Outputs (videos/images)** outside the Applicable Territory (i.e., in the EU, UK, South Korea, or US). Verify compliance with the latest LICENSE before publishing generated media on global platforms.
   - While one merge source (`10Eros-Max`) is capable of NSFW output, all templates in this repository are strictly SFW.
 - **Tela ([sfumato-ai/tela](https://github.com/sfumato-ai/tela))**:
-  - **BUSL-1.1**. Free for personal non-commercial use, academic/non-profit non-commercial research/education, and production use by individuals/entities with Total Finances (max of revenue, cumulative funding, or annual operating budget) under $1M, subject to exceptions such as third-party hosted/white-label or competing inference APIs. Always check the latest upstream LICENSE.
+  - **BUSL-1.1**. Free for personal non-commercial use, academic/non-profit non-commercial research/education, and production use by individuals/entities whose consolidated Total Finances (including affiliates; max of revenue, cumulative funding, or annual operating budget) are under $1M, subject to exceptions such as third-party hosted/white-label services (including counterparty $1M thresholds) or competing general-purpose inference APIs. Always check the latest upstream LICENSE.
 
 ---
 

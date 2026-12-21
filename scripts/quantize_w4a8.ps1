@@ -7,7 +7,7 @@ param(
 
 $ErrorActionPreference = "Stop"
 
-if (-not (Test-Path $TelaExe)) {
+if (-not (Test-Path -LiteralPath $TelaExe)) {
     $cmd = Get-Command tela -ErrorAction SilentlyContinue
     if ($cmd) { $TelaExe = $cmd.Source } else { throw "tela.exe not found. Install Tela first." }
 }
@@ -15,7 +15,7 @@ if (-not (Test-Path $TelaExe)) {
 $inCkpt = Join-Path $ModelsDir "diffusion_models\Minimax-h3_SingularityV3_x_10ErosMaxRaw_ref2va_TurboFusion8s_pruned_int8_convrot.safetensors"
 $outCkpt = Join-Path $ModelsDir "diffusion_models\Minimax-h3_SingularityV3_x_10ErosMaxRaw_ref2va_TurboFusion8s_int4.safetensors"
 
-if (-not (Test-Path $inCkpt)) {
+if (-not (Test-Path -LiteralPath $inCkpt)) {
     throw "Input INT8 checkpoint not found: $inCkpt"
 }
 
@@ -28,5 +28,5 @@ if ($LASTEXITCODE -ne 0) {
     throw "tela quantize failed with exit code $LASTEXITCODE"
 }
 
-$sizeGiB = [Math]::Round((Get-Item $outCkpt).Length / 1GB, 2)
+$sizeGiB = [Math]::Round((Get-Item -LiteralPath $outCkpt).Length / 1GB, 2)
 Write-Host "Done: $outCkpt ($sizeGiB GiB)"
