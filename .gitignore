@@ -1,0 +1,25 @@
+# Never commit model weights, generated media, or caches
+*.safetensors
+*.ckpt
+*.pt
+*.pth
+*.bin
+*.gguf
+*.mp4
+*.mkv
+*.mov
+*.webm
+*.wav
+*.mp3
+*.png
+*.jpg
+*.jpeg
+*.webp
+.DS_Store
+__pycache__/
+*.pyc
+.venv/
+tela_cache/
+tela_spill/
+outputs/
+*.log
